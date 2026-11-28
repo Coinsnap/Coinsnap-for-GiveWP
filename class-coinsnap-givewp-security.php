@@ -116,7 +116,16 @@ class Coinsnap_GiveWP_Security {
         try {
             // An API error is never "no webhook": if the list fails, nothing is created.
             $existingId = '';
-            foreach ($client->getWebhooks($cfg['store_id']) as $webhook) {
+            try {
+                $webhooks = $client->getWebhooks($cfg['store_id']);
+            } catch (\Coinsnap\Exception\RequestException $e) {
+                // Coinsnap answers the list of a store without webhooks with 400 "No webhooks found.", not with an empty list.
+                if ($cfg['provider'] !== 'coinsnap' || (int) $e->getCode() !== 400) {
+                    throw $e;
+                }
+                $webhooks = [];
+            }
+            foreach ($webhooks as $webhook) {
                 $data = $webhook->getData();
                 if (rtrim((string) ($data['url'] ?? ''), '/') === rtrim($url, '/')) {
                     $existingId = (string) ($data['id'] ?? '');
