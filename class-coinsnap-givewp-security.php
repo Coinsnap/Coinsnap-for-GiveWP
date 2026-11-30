@@ -14,6 +14,7 @@ class Coinsnap_GiveWP_Security {
 
     const SECRETS_OPTION = 'coinsnap_givewp_webhook_secrets';
     const LEGACY_WEBHOOK = 'give_settings_coinsnap_webhook';
+    const WEBHOOK_ERROR  = 'coinsnap_givewp_webhook_error';
     const STATE_KEY      = 'coinsnap_givewp_btcpay_state';
     const DB_VERSION_KEY = 'coinsnap_givewp_db_version';
     const DB_VERSION     = '1';
@@ -116,7 +117,16 @@ class Coinsnap_GiveWP_Security {
         try {
             // An API error is never "no webhook": if the list fails, nothing is created.
             $existingId = '';
-            foreach ($client->getWebhooks($cfg['store_id']) as $webhook) {
+            try {
+                $webhooks = $client->getWebhooks($cfg['store_id']);
+            } catch (\Coinsnap\Exception\RequestException $e) {
+                // Coinsnap answers the list of a store without webhooks with 400 "No webhooks found.", not with an empty list.
+                if ($cfg['provider'] !== 'coinsnap' || (int) $e->getCode() !== 400) {
+                    throw $e;
+                }
+                $webhooks = [];
+            }
+            foreach ($webhooks as $webhook) {
                 $data = $webhook->getData();
                 if (rtrim((string) ($data['url'] ?? ''), '/') === rtrim($url, '/')) {
                     $existingId = (string) ($data['id'] ?? '');
@@ -133,11 +143,16 @@ class Coinsnap_GiveWP_Security {
                 $id = (string) ($created->getData()['id'] ?? '');
             }
         } catch (\Throwable $e) {
-            self::log('info', 'webhook register failed');
+            $why = self::last_api_error_text();
+            self::log('info', 'webhook register failed' . ($why !== '' ? ' ' . $why : ''));
+            if ($why !== '') {
+                update_option(self::WEBHOOK_ERROR, $why, false); // shown on the settings page until the webhook is connected
+            }
             return false;
         }
 
         self::save_secret($cfg, $secret, $id);
+        delete_option(self::WEBHOOK_ERROR);
         delete_option(self::LEGACY_WEBHOOK); // the old, provider-generated secret is no longer used
         return true;
     }
@@ -159,6 +174,54 @@ class Coinsnap_GiveWP_Security {
         } catch (\Throwable $e) {
             return 'error';
         }
+    }
+
+    /* ---------------------------------------------------------------------
+     * The payment server's reason for a refusal: for the log and for wp-admin, never for donors
+     * ------------------------------------------------------------------- */
+
+    /** Status and reason of the payment server's last error reply; null after a successful call. */
+    private static $last_api_error = null;
+
+    /** Hooked to http_api_debug (runs after every HTTP request of WordPress); only payment API replies are looked at. */
+    public static function remember_api_error($response, $context = '', $class = '', $args = [], $url = ''): void {
+        if (strpos((string) $url, '/api/v1/stores') === false) {
+            return;
+        }
+        if (is_wp_error($response)) {
+            self::$last_api_error = ['status' => 0, 'reason' => self::plain_text($response->get_error_message())];
+            return;
+        }
+        $status = (int) wp_remote_retrieve_response_code($response);
+        self::$last_api_error = ($status >= 400) ? ['status' => $status, 'reason' => self::api_error_text((string) wp_remote_retrieve_body($response))] : null;
+    }
+
+    /** The "message" of an API error reply (Coinsnap: {"message"} or {"errors":[{"message"}]}, BTCPay: {"message"} or [{"message"}]). */
+    public static function api_error_text(string $body): string {
+        $data = json_decode($body, true);
+        foreach ([$data['message'] ?? null, $data['errors'][0]['message'] ?? null, $data[0]['message'] ?? null] as $candidate) {
+            if (is_string($candidate) && $candidate !== '') {
+                return self::plain_text($candidate);
+            }
+        }
+        return '';
+    }
+
+    /** One line of plain text, at most 200 characters. */
+    private static function plain_text(string $text): string {
+        $text = trim((string) preg_replace('/\s+/', ' ', wp_strip_all_tags($text)));
+        return strlen($text) > 200 ? substr($text, 0, 197) . '...' : $text;
+    }
+
+    /** "(status 400): Webhook URL must be a valid HTTPS URL."; '' when the last call succeeded. */
+    public static function last_api_error_text(): string {
+        if (self::$last_api_error === null) {
+            return '';
+        }
+        $reason = self::$last_api_error['reason'];
+        return self::$last_api_error['status'] > 0
+            ? sprintf('(status %d)%s', self::$last_api_error['status'], $reason !== '' ? ': ' . $reason : '')
+            : $reason;
     }
 
     /* ---------------------------------------------------------------------

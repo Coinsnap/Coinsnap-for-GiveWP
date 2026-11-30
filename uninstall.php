@@ -8,6 +8,7 @@ global $wpdb;
 
 delete_option('coinsnap_givewp_webhook_secrets');
 delete_option('give_settings_coinsnap_webhook');
+delete_option('coinsnap_givewp_webhook_error');
 delete_option('coinsnap_givewp_db_version');
 delete_option('coinsnap_givewp_security_upgraded_at');
 delete_transient('coinsnap_givewp_btcpay_state');

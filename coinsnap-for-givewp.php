@@ -38,6 +38,8 @@ require_once __DIR__ . '/class-coinsnap-givewp-security.php';
 // Invoice records table: created on activation, and on the first load after an update.
 register_activation_hook(__FILE__, ['Coinsnap_GiveWP_Security', 'install']);
 add_action('plugins_loaded', ['Coinsnap_GiveWP_Security', 'install']);
+// Keeps the payment server's reason when it refuses a webhook or an invoice (log and wp-admin only).
+add_action('http_api_debug', ['Coinsnap_GiveWP_Security', 'remember_api_error'], 10, 5);
 
 // Register the gateways 
 
