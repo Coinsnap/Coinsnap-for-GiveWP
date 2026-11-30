@@ -178,7 +178,7 @@ class CoinsnapGivewpClass extends PaymentGateway {
         if (Coinsnap_GiveWP_Security::register_webhook(Coinsnap_GiveWP_Security::config())) {
             $notice->addNotice('success', __('Webhook connected with a new secret.', 'coinsnap-for-givewp'));
         } else {
-            $notice->addNotice('error', __('Could not connect the webhook. Please check the store settings.', 'coinsnap-for-givewp'));
+            $notice->addNotice('error', __('Could not connect the webhook. Please check the store settings.', 'coinsnap-for-givewp') . ' ' . Coinsnap_GiveWP_Security::last_api_error_text());
         }
         wp_safe_redirect(admin_url('edit.php?post_type=give_forms&page=give-settings&tab=gateways&section=coinsnap'));
         exit();
@@ -223,7 +223,7 @@ class CoinsnapGivewpClass extends PaymentGateway {
                     }
                 }
             }
-            catch (\Exception $e) {
+            catch (\Throwable $e) {
                 $response = [
                         'result' => false,
                         'message' => __('GiveWP: API connection is not established', 'coinsnap-for-givewp')
@@ -232,7 +232,12 @@ class CoinsnapGivewpClass extends PaymentGateway {
             }
         }
         else {
-            $checkInvoice = $client->checkPaymentData(0,$currency,'coinsnap','calculation');
+            try {
+                $checkInvoice = $client->checkPaymentData(0,$currency,'coinsnap','calculation');
+            }
+            catch (\Throwable $e) {
+                // Only the minimum amount is missing then; the connection is checked below.
+            }
         }
         
         if(isset($checkInvoice) && $checkInvoice['result']){
@@ -270,10 +275,12 @@ class CoinsnapGivewpClass extends PaymentGateway {
             $webhook = ($webhookStatus === 'missing') && Coinsnap_GiveWP_Security::register_webhook($cfg);
             
             $response['result'] = $webhook;
-            $response['message'] = $webhook ? $_message_connected.' ('.$connectionData.')' : $_message_disconnected.' (Webhook)';
+            // The script prints the message as HTML, so the API's reason is escaped here.
+            $response['message'] = $webhook ? $_message_connected.' ('.$connectionData.')' : $_message_disconnected.' (Webhook) '.esc_html(Coinsnap_GiveWP_Security::last_api_error_text());
         }
-        catch (\Exception $e) {
-            $response['message'] =  __('GiveWP: API connection is not established', 'coinsnap-for-givewp');
+        catch (\Throwable $e) {
+            Coinsnap_GiveWP_Security::log('info', 'connection check failed ' . Coinsnap_GiveWP_Security::last_api_error_text());
+            $response['message'] =  __('GiveWP: API connection is not established', 'coinsnap-for-givewp').' '.esc_html(Coinsnap_GiveWP_Security::last_api_error_text());
         }
 
         $this->sendJsonResponse($response);
@@ -498,7 +505,10 @@ class CoinsnapGivewpClass extends PaymentGateway {
     /** "Webhook: connected" and a "Create new secret" button; the secret itself is never shown. */
     private function webhookStatusHtml(): string {
         $connected = Coinsnap_GiveWP_Security::has_webhook(Coinsnap_GiveWP_Security::config());
+        $why = $connected ? '' : (string) get_option(Coinsnap_GiveWP_Security::WEBHOOK_ERROR, '');
         return '<p>' . esc_html($connected ? __('Webhook: connected', 'coinsnap-for-givewp') : __('Webhook: not connected', 'coinsnap-for-givewp'))
+            /* translators: 1: the payment server's answer to the last attempt */
+            . ($why !== '' ? ' ' . esc_html(sprintf(__('Last answer of the payment server: %1$s', 'coinsnap-for-givewp'), $why)) : '')
             . ' <a class="button" href="' . esc_url($this->reconnectUrl()) . '">'
             . esc_html($connected ? __('Create new secret', 'coinsnap-for-givewp') : __('Connect webhook', 'coinsnap-for-givewp')) . '</a></p>';
     }
@@ -673,6 +683,9 @@ class CoinsnapGivewpClass extends PaymentGateway {
                 return new RedirectOffsite($payurl);
             }
             catch (\Throwable $e){
+                // The donor sees the generic message below; the reason is for the site owner.
+                $why = Coinsnap_GiveWP_Security::last_api_error_text();
+                Coinsnap_GiveWP_Security::log('info', 'invoice create failed ' . ($why !== '' ? $why : '(' . get_class($e) . ')'));
                 $errorMessage = __( 'API connection is not established', 'coinsnap-for-givewp' );
                 throw new PaymentGatewayException(esc_html($errorMessage));
             }
