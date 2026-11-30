@@ -38,12 +38,16 @@ class Invoice extends AbstractClient{
             'Priority' => 'u=0, i',
         ];
         $method = 'GET';
-        $code = 1000;
-        
-        while($code > 399){
-            if($code !== 1000){ sleep(2); }
+        // At most 3 tries, so a rate-limited or failing rates API can't hang a donation.
+        for ($attempt = 1; $attempt <= 3; $attempt++) {
             $response = $this->getHttpClient()->request($method, $url, $headers);
-            $code = (int)$response->getStatus();
+            if ((int) $response->getStatus() < 400) {
+                break;
+            }
+            if ($attempt === 3) {
+                return array('result' => false, 'error' => 'ratesListError');
+            }
+            sleep(1);
         }
         
         $body = json_decode($response->getBody(), true, 512, JSON_THROW_ON_ERROR);        
@@ -62,6 +66,10 @@ class Invoice extends AbstractClient{
     
     public function checkPaymentData($amount,$currency,$provider = 'coinsnap',$mode = 'invoice'): array {
         
+        // Coinsnap converts the amount itself, so its check needs no exchange rates:
+        // a rates service that is down or rate-limited must not block Coinsnap payments.
+        $rate = null;
+        if($provider !== 'coinsnap'){
         if(defined('COINSNAP_CURRENCY_RATES')){
             $btcPayCurrencies = COINSNAP_CURRENCY_RATES;
         }
@@ -79,6 +87,7 @@ class Invoice extends AbstractClient{
             }
             
             $rate = 1/$btcPayCurrencies['data'][strtolower($currency)]['value'];
+        }
                 
         
         if($provider === 'bitcoin' || $provider === 'lightning'){
