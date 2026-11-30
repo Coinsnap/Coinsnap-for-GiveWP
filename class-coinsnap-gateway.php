@@ -291,9 +291,14 @@ class CoinsnapGivewpClass extends PaymentGateway {
         exit();
     }
     
-    public function enqueueAdminScripts() {
+    public function enqueueAdminScripts($hook = '') {
         if (!current_user_can('manage_give_settings')) {
             return; // the AJAX nonce is only for users who may change the settings
+        }
+        // Only on GiveWP's settings pages, where the connection status is shown. Elsewhere the script's data
+        // (coinsnap_ajax) replaced that of other Coinsnap plugins, e.g. on the Contact Form 7 form editor.
+        if (strpos((string) $hook, 'give-settings') === false) {
+            return;
         }
 	// Register the CSS file
 	wp_register_style( 'coinsnap-admin-styles', plugins_url('assets/css/backend-style.css', __FILE__ ), array(), COINSNAP_GIVEWP_VERSION );
