@@ -5,7 +5,7 @@ Tags: bitcoin, lightning, givewp, donations, payment gateway
 Requires at least: 6.0
 Tested up to: 7.0.6
 Requires PHP: 7.4
-Stable tag: 1.4.7
+Stable tag: 1.4.8
 License: GPL2
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -171,6 +171,23 @@ Coinsnap charges a 1% transaction fee.
 9. Successful GiveWP donation
 
 == Changelog ==
+
+= 1.4.8 :: 2026-12-01 =
+* A donation is now marked as complete only after Coinsnap or BTCPay Server confirms the invoice the plugin created for that donation, with the expected amount and currency, and only once. Completed, refunded or manually changed donations are no longer changed by a webhook.
+* Webhooks are accepted only with a valid, time-limited signature and a secret created by the plugin. The settings show the webhook status with a "Connect webhook" / "Create new secret" button.
+* BTCPay Server setup wizard: the connection can be completed only by the administrator who started it, only the four permissions the plugin needs are requested, and only an API key limited to one store is accepted. A pasted BTCPay API key is checked before it is saved.
+* API keys are no longer displayed in the settings (only the last four characters as a hint). Leave the field empty to keep the saved key.
+* The connection check is available only to users who can manage GiveWP settings.
+* Admin notices are stored in a safer format, and a damaged notice cookie no longer breaks the admin area.
+* Fixed: BTCPay Server donations and the connection check failed on PHP 7.4.
+* Coinsnap is now offered on forms made with the GiveWP visual form builder.
+* Fixed: wrong invoice amount for currencies without two decimal places (for example JPY or SATS).
+* Fixed: on a new Coinsnap store without webhooks, donations failed with "Bitcoin payments are not available at the moment."
+* The settings now show why the payment server refused a webhook, and the reason for a refused invoice is written to the log.
+* Donations no longer wait for or depend on the CoinGecko exchange rate service.
+* Fixed: the connection check script is now loaded only on the GiveWP settings pages. Before, it could break the connection check of Bitcoin Payment for Contact Form 7.
+* Invoices now carry the donation ID, the form, the campaign and the donor's details (name, email, phone, company, billing address, comment), so a payment can be matched to its donation in Coinsnap or BTCPay Server.
+* After updating: the webhook must be connected once with a new secret. This happens automatically when you save the settings or with the first donation; you can also click "Connect webhook" in the admin notice. Donations started before the update are accepted for 24 hours.
 
 = 1.4.7 :: 2026-05-24 =
 * Compatibility with GiveWP 4.15.2 is tested.
