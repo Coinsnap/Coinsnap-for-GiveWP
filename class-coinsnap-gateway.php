@@ -775,6 +775,8 @@ class CoinsnapGivewpClass extends PaymentGateway {
             'testMode' => $mode === 'test' ? true : null,
             'platform' => 'givewp',
             'pluginVersion' => COINSNAP_GIVEWP_VERSION,
+            'plugin' => 'coinsnap-for-givewp',
+            'wpVersion' => get_bloginfo('version'),
             'language' => function_exists('determine_locale') ? determine_locale() : get_locale(),
         ]);
     }
