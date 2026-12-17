@@ -8,10 +8,10 @@ jQuery(function ($) {
     
     if(connectionCheckElement !== ''){
     
-        let ajaxurl = coinsnap_ajax['ajax_url'];
+        let ajaxurl = coinsnapgivewp_ajax['ajax_url'];
         let data = {
-            action: 'coinsnap_connection_handler',
-            _wpnonce: coinsnap_ajax['nonce']
+            action: 'coinsnapgivewp_connection_handler',
+            _wpnonce: coinsnapgivewp_ajax['nonce']
         };
 
         jQuery.post( ajaxurl, data, function( response ){

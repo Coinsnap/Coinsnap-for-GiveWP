@@ -44,10 +44,10 @@ jQuery(document).ready(function ($) {
             let data = {
                 'action': 'btcpay_server_apiurl_handler',
                 'host': host,
-                'apiNonce': coinsnap_ajax.nonce
+                'apiNonce': coinsnapgivewp_ajax.nonce
             };
             
-            $.post(coinsnap_ajax.ajax_url, data, function(response) {
+            $.post(coinsnapgivewp_ajax.ajax_url, data, function(response) {
                 if (response.data.url) {
                     window.location = response.data.url;
 		}
