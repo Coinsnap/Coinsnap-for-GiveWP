@@ -296,22 +296,22 @@ class CoinsnapGivewpClass extends PaymentGateway {
             return; // the AJAX nonce is only for users who may change the settings
         }
         // Only on GiveWP's settings pages, where the connection status is shown. Elsewhere the script's data
-        // (coinsnap_ajax) replaced that of other Coinsnap plugins, e.g. on the Contact Form 7 form editor.
+        // (coinsnapgivewp_ajax) replaced that of other Coinsnap plugins, e.g. on the Contact Form 7 form editor.
         if (strpos((string) $hook, 'give-settings') === false) {
             return;
         }
 	// Register the CSS file
-	wp_register_style( 'coinsnap-admin-styles', plugins_url('assets/css/backend-style.css', __FILE__ ), array(), COINSNAP_GIVEWP_VERSION );
+	wp_register_style( 'coinsnapgivewp-admin-styles', plugins_url('assets/css/backend-style.css', __FILE__ ), array(), COINSNAP_GIVEWP_VERSION );
 	// Enqueue the CSS file
-	wp_enqueue_style( 'coinsnap-admin-styles' );
+	wp_enqueue_style( 'coinsnapgivewp-admin-styles' );
         //  Enqueue admin fileds handler script
         
         if('gateways' === filter_input(INPUT_GET,'tab',FILTER_SANITIZE_FULL_SPECIAL_CHARS) && 'coinsnap' === filter_input(INPUT_GET,'section',FILTER_SANITIZE_FULL_SPECIAL_CHARS)){
-            wp_enqueue_script('coinsnap-admin-fields',plugins_url('assets/js/adminFields.js', __FILE__ ),[ 'jquery' ],COINSNAP_GIVEWP_VERSION,true);
+            wp_enqueue_script('coinsnapgivewp-admin-fields',plugins_url('assets/js/adminFields.js', __FILE__ ),[ 'jquery' ],COINSNAP_GIVEWP_VERSION,true);
         }
         
-        wp_enqueue_script('coinsnap-connection-check',plugins_url('assets/js/connectionCheck.js', __FILE__ ),[ 'jquery' ],COINSNAP_GIVEWP_VERSION,true);
-        wp_localize_script('coinsnap-connection-check', 'coinsnap_ajax', array(
+        wp_enqueue_script('coinsnapgivewp-connection-check',plugins_url('assets/js/connectionCheck.js', __FILE__ ),[ 'jquery' ],COINSNAP_GIVEWP_VERSION,true);
+        wp_localize_script('coinsnapgivewp-connection-check', 'coinsnapgivewp_ajax', array(
             'ajax_url' => admin_url('admin-ajax.php'),
             'nonce'  => wp_create_nonce( 'coinsnap-ajax-nonce' )
         ));
