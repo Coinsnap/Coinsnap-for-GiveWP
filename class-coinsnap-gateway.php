@@ -43,7 +43,7 @@ class CoinsnapGivewpClass extends PaymentGateway {
         if (is_admin()) {
             add_action('admin_notices', array($this, 'coinsnap_notice'));
             add_action( 'admin_enqueue_scripts', [$this, 'enqueueAdminScripts'] );
-            add_action( 'wp_ajax_coinsnap_connection_handler', [$this, 'coinsnapConnectionHandler'] );
+            add_action( 'wp_ajax_coinsnapgivewp_connection_handler', [$this, 'coinsnapConnectionHandler'] );
             add_action( 'wp_ajax_btcpay_server_apiurl_handler', [$this, 'btcpayApiUrlHandler']);
         }
         
