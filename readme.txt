@@ -5,7 +5,7 @@ Tags: bitcoin, lightning, givewp, donations, payment gateway
 Requires at least: 6.0
 Tested up to: 7.2
 Requires PHP: 7.4
-Stable tag: 1.4.8
+Stable tag: 1.4.9
 License: GPL2
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -171,6 +171,11 @@ Coinsnap charges a 1% transaction fee.
 9. Successful GiveWP donation
 
 == Changelog ==
+
+= 1.4.9 :: 2026-12-17 =
+* Fix: With several Coinsnap plugins active on one site, the connection check in the settings could fail.
+* Update: Invoices carry the plugin name and the WordPress version, so payments are easier to match in Coinsnap or BTCPay Server.
+* Fix: Issues reported by the WordPress Plugin Check are resolved.
 
 = 1.4.8 :: 2026-12-01 =
 * A donation is now marked as complete only after Coinsnap or BTCPay Server confirms the invoice the plugin created for that donation, with the expected amount and currency, and only once. Completed, refunded or manually changed donations are no longer changed by a webhook.
