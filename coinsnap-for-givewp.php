@@ -10,7 +10,6 @@
  * Version:         1.4.8
  * Requires PHP:    7.4
  * Requires at least: 6.0
- * Tested up to:    7.0
  * Requires Plugins: give
  * GiveWP tested up to: 4.15.2
  * License:         GPL2
